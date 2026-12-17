@@ -83,6 +83,7 @@ const chunks = {
   NotificationsPage: () => import("./features/notifications/NotificationsPage"),
   BotsPage: () => import("./features/bots/BotsPage"),
   TrashPage: () => import("./features/trash/TrashPage"),
+  AuditLogPage: () => import("./features/audit/AuditLogPage"),
   IncidentsPage: () => import("./features/incidents/IncidentsPage"),
   HomesPage: () => import("./features/homes/HomesPage"),
   BudgetsPage: () => import("./features/budgets/BudgetsPage"),
@@ -127,6 +128,7 @@ const ProductPage = lazy(() => chunks.ProductPage().then((module) => ({ default:
 const NdisPage = lazy(() => chunks.NdisPage().then((module) => ({ default: module.NdisPage })));
 const BotsPage = lazy(() => chunks.BotsPage().then((module) => ({ default: module.BotsPage })));
 const TrashPage = lazy(() => chunks.TrashPage().then((module) => ({ default: module.TrashPage })));
+const AuditLogPage = lazy(() => chunks.AuditLogPage().then((module) => ({ default: module.AuditLogPage })));
 const IncidentsPage = lazy(() => chunks.IncidentsPage().then((module) => ({ default: module.IncidentsPage })));
 const HomesPage = lazy(() => chunks.HomesPage().then((module) => ({ default: module.HomesPage })));
 const BudgetsPage = lazy(() => chunks.BudgetsPage().then((module) => ({ default: module.BudgetsPage })));
@@ -145,10 +147,10 @@ const LegalPage = lazy(() => chunks.LegalPage().then((module) => ({ default: mod
 const ResetPassword = lazy(() => chunks.ResetPassword().then((module) => ({ default: module.ResetPassword })));
 const pageChunks: Partial<Record<Page, (keyof typeof chunks)[]>> = isMockMode
   ? { participants: ["ParticipantDirectory"], roster: ["RosterPage"], people: ["PeoplePage"], recruitment: ["Recruitment"], goals: ["PerformanceGoals"], compliance: ["CompliancePage"], finance: ["FinancePage"], analytics: ["AnalyticsPage"], reports: ["Reports"], inbox: ["InboxPage"], integrations: ["IntegrationsPage"], access: ["AccessManagement"], settings: ["Settings"] }
-  : { bots: ["BotsPage"], trash: ["TrashPage"], participants: ["LiveParticipants"], roster: ["LiveRoster"], people: ["LivePeople"], recruitment: ["Recruitment"], goals: ["PerformanceGoals"], compliance: ["CompliancePage"], finance: ["LiveFinance"], analytics: ["AnalyticsPage"], reports: ["Reports"], inbox: ["InboxPage"], integrations: ["IntegrationsPage"], access: ["LiveAccess"], settings: ["LiveSettings"], shifts: ["MyShifts"], notes: ["ShiftNotesReview"], incidents: ["IncidentsPage"], homes: ["HomesPage"], budgets: ["BudgetsPage"], documents: ["DocumentsPage"], leads: ["LeadsPage"] };
+  : { bots: ["BotsPage"], trash: ["TrashPage"], audit: ["AuditLogPage"], participants: ["LiveParticipants"], roster: ["LiveRoster"], people: ["LivePeople"], recruitment: ["Recruitment"], goals: ["PerformanceGoals"], compliance: ["CompliancePage"], finance: ["LiveFinance"], analytics: ["AnalyticsPage"], reports: ["Reports"], inbox: ["InboxPage"], integrations: ["IntegrationsPage"], access: ["LiveAccess"], settings: ["LiveSettings"], shifts: ["MyShifts"], notes: ["ShiftNotesReview"], incidents: ["IncidentsPage"], homes: ["HomesPage"], budgets: ["BudgetsPage"], documents: ["DocumentsPage"], leads: ["LeadsPage"] };
 const preloadChunks = (page: Page) => { for (const name of pageChunks[page] ?? []) void chunks[name]().catch(() => {}); };
 
-const workspacePages: Page[] = ["dashboard", "notifications", "bots", "inbox", "trash", "analytics", "participants", "roster", "people", "recruitment", "compliance", "finance", "reports", "settings", "integrations", "access", "shifts", "notes", "incidents", "homes", "budgets", "documents", "leads"];
+const workspacePages: Page[] = ["dashboard", "notifications", "bots", "inbox", "trash", "audit", "analytics", "participants", "roster", "people", "recruitment", "compliance", "finance", "reports", "settings", "integrations", "access", "shifts", "notes", "incidents", "homes", "budgets", "documents", "leads"];
 /** `#/invite?token=…` — the public invitation acceptance page. Undefined when the address is anything else. */
 /** `#/join` — enter an access code from an employer. Public, like the invitation page. */
 const readJoin = () => window.location.hash.replace(/^#\/?/, "").split("?")[0] === "join";
@@ -817,6 +819,8 @@ function PageContent({ page, principal, onNavigate, rosterCreateRequest }: { pag
       return <BotsPage />;
     case "trash":
       return <TrashPage />;
+    case "audit":
+      return isMockMode ? <DemoUnavailable title="Audit log" /> : <AuditLogPage />;
     case "incidents":
       return <IncidentsPage />;
     case "homes":

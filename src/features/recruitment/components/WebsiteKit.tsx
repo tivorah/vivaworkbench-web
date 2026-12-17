@@ -36,8 +36,10 @@ export function WebsiteKit({ slug, organisation, onClose }: { slug: string; orga
   const app = `${window.location.origin}${window.location.pathname}`;
   const careers = `${app}#/careers/${slug}`;
   const board = `${app}#/jobs`;
+  // The embed is served from /embed/, the one address the web server lets other websites show in a frame.
+  const embedded = `${window.location.origin}/embed/#/careers/${slug}?embed=1`;
   const api = apiBaseUrl || window.location.origin;
-  const embed = `<iframe\n  src="${careers}?embed=1"\n  title="Careers at ${organisation.replace(/"/g, "&quot;")}"\n  style="width:100%;min-height:760px;border:0"\n  loading="lazy"></iframe>`;
+  const embed = `<iframe\n  src="${embedded}"\n  title="Careers at ${organisation.replace(/"/g, "&quot;")}"\n  style="width:100%;min-height:760px;border:0"\n  loading="lazy"></iframe>`;
   const fetchExample = `const response = await fetch("${api}/v1/public/careers/${slug}");\nconst { data } = await response.json();\n// data.organisation.name, data.jobs[] → { id, title, location, employmentType, description, postedAt }`;
   const applyExample = `await fetch("${api}/v1/public/careers/${slug}/jobs/JOB_ID/apply", {\n  method: "POST",\n  headers: { "Content-Type": "application/json" },\n  body: JSON.stringify({ firstName, lastName, email, location, phone, message }),\n});`;
 
@@ -67,7 +69,7 @@ export function WebsiteKit({ slug, organisation, onClose }: { slug: string; orga
             <Snippet multiline label="Embed code" value={embed} hint="Paste into any page on your website (WordPress: a Custom HTML block; Squarespace or Wix: an Embed or Code block). The list and application form show inside your page, without the VivaWorkbench header." />
             <div className="overflow-hidden rounded-xl border border-line">
               <p className="m-0 border-b border-line bg-canvas px-4 py-2 text-[12px] font-medium text-muted">Preview</p>
-              <iframe src={`${careers}?embed=1`} title="Careers embed preview" className="block h-[420px] w-full border-0 bg-white" loading="lazy" />
+              <iframe src={embedded} title="Careers embed preview" className="block h-[420px] w-full border-0 bg-white" loading="lazy" />
             </div>
           </>}
           {tab === "api" && (isMockMode ? (

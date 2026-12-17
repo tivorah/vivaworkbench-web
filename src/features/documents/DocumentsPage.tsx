@@ -5,7 +5,8 @@
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, BellRing, CalendarCheck2, Check, ChevronDown, Download, Eye, FileCheck2, FilePlus2, FileUp, PencilLine, Search, Send, Trash2, TriangleAlert, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { forgetLinkParam, readLinkParam } from "../onboarding/model";
 import { CountUp } from "../../components/CountUp";
 import { PageHeader } from "../../components/PageHeader";
 import { Skeleton } from "../../components/Skeleton";
@@ -30,11 +31,12 @@ const Chip = ({ active, label, count, onClick }: { active: boolean; label: strin
     {label}{count !== undefined && <> <span className={active ? "opacity-70" : "text-muted"}>{count}</span></>}
   </button>
 );
-const EmptyState = ({ title, copy }: { title: string; copy: string }) => (
+const EmptyState = ({ title, copy, action }: { title: string; copy: string; action?: ReactNode }) => (
   <div className="grid min-h-64 place-content-center justify-items-center gap-3 rounded-2xl border border-dashed border-[#cfd6d2] bg-[#fbfcfb] p-8 text-center">
     <span className="grid size-16 place-items-center rounded-full bg-white text-ink shadow-sm" aria-hidden><FileCheck2 className="size-7" /></span>
     <strong className="text-[16px] font-semibold text-ink">{title}</strong>
     <p className="m-0 max-w-[52ch] text-[13.5px] leading-6 text-muted">{copy}</p>
+    {action}
   </div>
 );
 const needsLook = (document: ControlledDocument) => document.status !== "archived" && (document.reviewState === "overdue" || document.reviewState === "due_soon" || document.readers.overdue > 0 || Boolean(document.draft));
@@ -208,7 +210,7 @@ function Register({ emailReady, onDialog, openId, setOpenId }: { emailReady: boo
       {query.isLoading ? <div className="grid gap-2.5">{[0, 1, 2, 3].map((item) => <Skeleton key={item} className="h-[74px] w-full rounded-xl" />)}</div>
         : query.isError ? <div role="alert" className="rounded-2xl border border-warning/30 bg-warning/5 p-6 text-[14px] leading-6 text-copy"><strong className="font-semibold text-ink">The register could not be loaded.</strong> {problem(query.error, "Check your connection.")} <button className="border-0 bg-transparent p-0 font-semibold text-ink underline" onClick={() => void query.refetch()}>Try again</button></div>
         : !visible.length ? (documents.length ? <EmptyState title={find ? "Nothing matches that" : "Nothing here"} copy={find ? "Try the reference or part of the title." : "Every document in this view is up to date."} />
-          : <EmptyState title="No policies yet" copy={manage ? "Add your policies and procedures: who owns each, how often it is reviewed and who must read it. Staff read and acknowledge them here, and you can export the record for your audit." : "Your compliance team has not added any yet."} />)
+          : <EmptyState title="No policies yet" action={manage ? <button type="button" className="primary-button mt-1" onClick={() => onDialog({ kind: "add" })}><FilePlus2 className="size-4" />Add your first policy</button> : undefined} copy={manage ? "Add your policies and procedures: who owns each, how often it is reviewed and who must read it. Staff read and acknowledge them here, and you can export the record for your audit." : "Your compliance team has not added any yet."} />)
         : <ul className="stagger m-0 grid list-none gap-2.5 p-0">{visible.map((document) => <DocumentRow key={document.id} document={document} manage={manage} emailReady={emailReady} today={today} open={openId === document.id} onToggle={() => setOpenId(openId === document.id ? undefined : document.id)} onDialog={onDialog} />)}</ul>}
     </>
   );
@@ -305,6 +307,12 @@ export function DocumentsPage() {
   const tab: Tab = chosen ?? (register ? "register" : "reading");
   const [dialog, setDialog] = useState<Dialog>();
   const [openId, setOpenId] = useState<string>();
+  // `#/documents?action=add-policy` (from the set-up checklist) opens "Add a document" for people who manage policies.
+  useEffect(() => {
+    if (!access.data || readLinkParam("action", ["add-policy"] as const) === undefined) return;
+    forgetLinkParam("action");
+    if (access.data.manage) { setChosen("register"); setDialog({ kind: "add" }); }
+  }, [access.data]);
   const mine = useQuery({ queryKey: ["documents", "mine"], queryFn: documentsApi.mine, staleTime: 30_000, retry: false, enabled: register });
   const waiting = (mine.data?.data ?? []).filter((item) => item.state === "to_read" || item.state === "overdue").length;
   return (

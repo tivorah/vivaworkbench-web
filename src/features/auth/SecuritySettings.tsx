@@ -6,7 +6,7 @@ import { liveApi, type SecuritySettings as Settings } from "../../liveApi";
 
 const KEY = ["security-settings"];
 
-function Switch({ on, disabled, label, onChange }: { on: boolean; disabled?: boolean; label: string; onChange: (next: boolean) => void }) {
+export function Switch({ on, disabled, label, onChange }: { on: boolean; disabled?: boolean; label: string; onChange: (next: boolean) => void }) {
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)}
       className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-0 transition-colors duration-200 disabled:opacity-50 ${on ? "bg-brand-600" : "bg-[#d5dad7]"}`}>

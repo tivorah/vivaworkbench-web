@@ -16,6 +16,7 @@ import { DocumentsWidget } from "../features/documents/DocumentsWidget";
 import { Announcements, Celebrations, ExpiringDocuments, Onboarding, ParticipantCompliance, PlansEnding, Reviews, TeamSnapshot, tileColumns, WorkerCompliance } from "../features/dashboard/InsightWidgets";
 import { WidgetBoard, type BoardWidget } from "../features/dashboard/WidgetBoard";
 import { AppointmentsWidget, TasksWidget } from "../features/dashboard/PlannerWidgets";
+import { SetupChecklist, useOnboarding } from "../features/onboarding/SetupChecklist";
 import type { DashboardData, Page } from "../types";
 
 // Times are shown in the viewer's own time zone, matching the roster board.
@@ -74,6 +75,8 @@ export function Dashboard() {
   const [customising, setCustomising] = useState(false);
   const role = session.data?.role;
   const allowed = (page: Page) => canAccessPage(session.data, page);
+  // New businesses: the "Get set up" checklist, for owners and administrators.
+  const setUp = useOnboarding(!isMockMode && Boolean(session.data?.permissions) && can(session.data, "organisation", "admin"));
 
   if (isLoading) return <DashboardSkeleton />;
   // A failed background refresh keeps the overview already on screen; only a first load with nothing to show stops here.
@@ -243,6 +246,8 @@ export function Dashboard() {
         )}
       </header>
 
+      {setUp.query.data?.visible && <SetupChecklist data={setUp.query.data} onChoose={setUp.choose} />}
+
       {!isMockMode && <BotsAtWork />}
 
       <AwaitingReview enabled={!isMockMode && allowed("notes") && can(session.data, "shift_notes", "review")} />
@@ -254,6 +259,7 @@ export function Dashboard() {
         scope={session.data?.organisation.id ?? "workspace"}
         customising={customising}
         onDone={() => setCustomising(false)}
+        extras={setUp.query.data && !setUp.query.data.visible ? [{ id: "get-set-up", title: "Get set up", description: "The checklist for setting up your business", icon: ListChecks, onAdd: () => setUp.choose({ action: "show" }) }] : []}
       />
 
       <p className="m-0 text-xs text-muted">{isMockMode ? "Sample overview · Fictional people and activity" : "Workspace overview"} · Last retrieved {localTime.format(dataUpdatedAt)}</p>
@@ -265,7 +271,9 @@ export function Dashboard() {
 function CoverageCard({ pulse }: { pulse: NonNullable<DashboardData["pulse"]> }) {
   const radius = 54;
   const length = 2 * Math.PI * radius;
-  const tone = pulse.coverage >= 90 ? { stroke: "#16815e", label: "Strong", pill: "bg-[#e3f5ec] text-[#16815e]" } : pulse.coverage >= 70 ? { stroke: "#b8901f", label: "Fair", pill: "bg-[#fbf3d9] text-[#8a6a12]" } : { stroke: "#c44d63", label: "Needs attention", pill: "bg-[#fbe6ea] text-[#c44d63]" };
+  // No shifts in the next week is not "100% covered": say there is nothing to cover yet.
+  const empty = pulse.total === 0;
+  const tone = empty ? { stroke: "#cfd6d2", label: "No shifts yet", pill: "bg-[#ebf0ed] text-muted" } : pulse.coverage >= 90 ? { stroke: "#16815e", label: "Strong", pill: "bg-[#e3f5ec] text-[#16815e]" } : pulse.coverage >= 70 ? { stroke: "#b8901f", label: "Fair", pill: "bg-[#fbf3d9] text-[#8a6a12]" } : { stroke: "#c44d63", label: "Needs attention", pill: "bg-[#fbe6ea] text-[#c44d63]" };
   return (
     <article className="flex flex-col rounded-2xl border border-line bg-white p-6">
       <div className="flex items-start justify-between gap-3">
@@ -273,14 +281,14 @@ function CoverageCard({ pulse }: { pulse: NonNullable<DashboardData["pulse"]> })
         <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${tone.pill}`}><ShieldCheck size={13} />{tone.label}</span>
       </div>
       <div className="my-5 flex flex-1 items-center gap-6">
-        <div className="relative size-[132px] shrink-0" role="img" aria-label={`${pulse.coverage}% of shifts in the next 7 days have a worker`}>
+        <div className="relative size-[132px] shrink-0" role="img" aria-label={empty ? "No shifts are booked in the next 7 days" : `${pulse.coverage}% of shifts in the next 7 days have a worker`}>
           <svg viewBox="0 0 132 132" className="size-full -rotate-90">
             <circle cx="66" cy="66" r={radius} fill="none" stroke="#ebf0ed" strokeWidth="11" />
-            <circle className="ring-draw" cx="66" cy="66" r={radius} fill="none" stroke={tone.stroke} strokeWidth="11" strokeLinecap="round" strokeDasharray={length} strokeDashoffset={length * (1 - pulse.coverage / 100)} style={{ "--ring-length": length } as CSSProperties} />
+            <circle className="ring-draw" cx="66" cy="66" r={radius} fill="none" stroke={tone.stroke} strokeWidth="11" strokeLinecap="round" strokeDasharray={length} strokeDashoffset={empty ? length : length * (1 - pulse.coverage / 100)} style={{ "--ring-length": length } as CSSProperties} />
           </svg>
           <div className="absolute inset-0 grid place-content-center text-center">
-            <strong className="text-[30px] font-semibold leading-none tracking-[-.04em] text-ink tabular-nums"><CountUp value={`${pulse.coverage}%`} /></strong>
-            <span className="mt-1 text-[11px] text-muted">covered</span>
+            <strong className="text-[30px] font-semibold leading-none tracking-[-.04em] text-ink tabular-nums"><CountUp value={empty ? "–" : `${pulse.coverage}%`} /></strong>
+            <span className="mt-1 text-[11px] text-muted">{empty ? "nothing booked" : "covered"}</span>
           </div>
         </div>
         <dl className="m-0 grid flex-1 gap-3">

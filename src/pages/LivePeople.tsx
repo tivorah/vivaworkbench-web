@@ -10,6 +10,7 @@ import { Select } from "../components/Select";
 import { HeaderSkeleton, Skeleton, TableSkeleton } from "../components/Skeleton";
 import { can, canAccessPage } from "../config/product";
 import { RemoveWorker, useReturnWorker } from "../features/people/RemovePerson";
+import { forgetLinkParam, readLinkParam } from "../features/onboarding/model";
 import { AppAccessBadge, AppAccessCard } from "../features/people/AppAccess";
 import { AddWorkerByCode } from "../features/people/AddWorkerByCode";
 import { AvailabilityEditor } from "../features/availability/AvailabilityEditor";
@@ -72,6 +73,15 @@ export function LivePeople() {
   const [byCode, setByCode] = useState(false);
   const canLink = canManageTeam || can(session.data, "access", "manage");
   const [addError, setAddError] = useState("");
+  // `#/people?action=add-worker` (or `add-by-code`), from the set-up checklist, opens that form once access is known.
+  useEffect(() => {
+    if (!session.data) return;
+    const action = readLinkParam("action", ["add-worker", "add-by-code"] as const);
+    if (!action) return;
+    forgetLinkParam("action");
+    if (action === "add-worker" && canRecruit) setAdding(true);
+    else if (canLink) setByCode(true);
+  }, [session.data, canRecruit, canLink]);
   const queryClient = useQueryClient();
   const addPerson = useMutation({
     mutationFn: liveApi.createEmployee,

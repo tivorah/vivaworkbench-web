@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Check, CircleDollarSign, ClipboardCheck, FileText, Settings2, Sparkles, Wallet } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { forgetLinkParam, readLinkParam } from "../../onboarding/model";
 import { CountUp } from "../../../components/CountUp";
 import { PageHeader } from "../../../components/PageHeader";
 import { can } from "../../../config/product";
@@ -18,7 +19,9 @@ const tabs: [Tab, string][] = [["overview", "Overview"], ["invoices", "Invoices"
 /** Accounting and payroll on real data: from a completed shift to an invoice, and from an approved timesheet to pay. */
 export function FinanceWorkspace({ principal }: { principal: Principal }) {
   const canManage = can(principal, "finance", "manage");
-  const [tab, setTab] = useState<Tab>("overview");
+  // `#/finance?tab=setup` (from the set-up checklist) opens that tab.
+  const [tab, setTab] = useState<Tab>(() => readLinkParam("tab", tabs.map(([value]) => value)) ?? "overview");
+  useEffect(() => forgetLinkParam("tab"), []);
   const settings = useQuery({ queryKey: ["finance", "settings"], queryFn: financeApi.settings });
   const invoices = useQuery({ queryKey: ["finance", "invoices"], queryFn: financeApi.invoices });
   const from = daysAgo(30), to = isoDay(new Date());

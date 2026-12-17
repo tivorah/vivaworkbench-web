@@ -28,7 +28,10 @@ const readLocal = (scope: string): DashboardLayoutItem[] | undefined => {
   try { const value = JSON.parse(localStorage.getItem(storageKey(scope)) ?? "null"); return Array.isArray(value) ? value : undefined; } catch { return undefined; }
 };
 
-export function WidgetBoard({ widgets, defaults, saved, scope, customising, onDone }: {
+/** A card kept outside the board (such as the set-up checklist) that can be brought back from "Add a widget". */
+export interface BoardExtra { id: string; title: string; description: string; icon: LucideIcon; onAdd: () => void }
+
+export function WidgetBoard({ widgets, defaults, saved, scope, customising, onDone, extras = [] }: {
   widgets: BoardWidget[];
   defaults: string[];
   saved?: DashboardLayoutItem[];
@@ -36,6 +39,8 @@ export function WidgetBoard({ widgets, defaults, saved, scope, customising, onDo
   scope: string;
   customising: boolean;
   onDone: () => void;
+  /** Cards outside the board that are hidden right now and can be added back. */
+  extras?: BoardExtra[];
 }) {
   const byId = useMemo(() => new Map(widgets.map((widget) => [widget.id, widget])), [widgets]);
   const [layout, setLayout] = useState<DashboardLayoutItem[]>(() => saved ?? readLocal(scope) ?? defaults.map((id) => ({ id })));
@@ -195,10 +200,15 @@ export function WidgetBoard({ widgets, defaults, saved, scope, customising, onDo
               <button onClick={onDone} className="primary-button">Done</button>
             </span>
           </div>
-          {hidden.length > 0 && (
+          {hidden.length + extras.length > 0 && (
             <div className="mt-3 border-t border-[#e6eae8] pt-3">
               <p className="m-0 mb-2 text-[11px] font-semibold uppercase tracking-[.06em] text-muted">Add a widget</p>
               <div className="flex flex-wrap gap-2">
+                {extras.map((extra) => (
+                  <button key={extra.id} onClick={extra.onAdd} title={extra.description} className="inline-flex items-center gap-1.5 rounded-full border border-[#dfe4e1] bg-white px-3 py-1.5 text-xs font-medium text-copy transition-all hover:-translate-y-px hover:border-[#cfd6d2] hover:text-ink">
+                    <Plus size={13} className="text-brand-600" /><extra.icon size={13} className="text-muted" />{extra.title}
+                  </button>
+                ))}
                 {hidden.map((widget) => (
                   <button key={widget.id} onClick={() => add(widget.id)} title={widget.description} className="inline-flex items-center gap-1.5 rounded-full border border-[#dfe4e1] bg-white px-3 py-1.5 text-xs font-medium text-copy transition-all hover:-translate-y-px hover:border-[#cfd6d2] hover:text-ink">
                     <Plus size={13} className="text-brand-600" /><widget.icon size={13} className="text-muted" />{widget.title}

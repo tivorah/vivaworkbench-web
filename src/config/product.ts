@@ -63,12 +63,13 @@ const pagePermission: Partial<Record<Page, Array<[PermissionResource, string]>>>
   bots: [["organisation", "admin"]],
   // Anyone who can delete something that goes to Trash can open it; the list shows only what they could delete.
   trash: [["recruitment", "manage"], ["participants", "manage"], ["organisation", "admin"]],
+  audit: [["audit", "read"]],
 };
 
 /** Pages with a real (API-backed) screen. Others exist only in the demo workspace. */
-const livePages = new Set<Page>(["dashboard", "bots", "inbox", "trash", "analytics", "participants", "roster", "people", "recruitment", "finance", "settings", "integrations", "access", "shifts", "notes", "incidents", "homes", "budgets", "documents", "leads"]);
+const livePages = new Set<Page>(["dashboard", "bots", "inbox", "trash", "audit", "analytics", "participants", "roster", "people", "recruitment", "finance", "settings", "integrations", "access", "shifts", "notes", "incidents", "homes", "budgets", "documents", "leads"]);
 /** Live-only screens: the demo workspace has no data behind them. */
-const liveOnlyPages = new Set<Page>(["shifts", "notes", "bots", "trash", "incidents", "homes", "budgets", "documents", "leads"]);
+const liveOnlyPages = new Set<Page>(["shifts", "notes", "bots", "trash", "audit","incidents", "homes", "budgets", "documents", "leads"]);
 
 /** Whether the principal holds `resource.action`. Without a permission map (demo), owners and administrators hold everything. */
 export function can(subject: AccessSubject | null | undefined, resource: PermissionResource, action: string) {

@@ -1,6 +1,6 @@
 /** Plan budgets: every active participant's current NDIS plan, worst first, with what is left and when it runs out. */
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, Search, TriangleAlert, WalletCards, X } from "lucide-react";
+import { ArrowRight, ChevronDown, Search, TriangleAlert, WalletCards, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { CountUp } from "../../components/CountUp";
 import { PageHeader } from "../../components/PageHeader";
@@ -120,6 +120,7 @@ export function BudgetsPage() {
             <span className="grid size-16 place-items-center rounded-full bg-white text-ink shadow-sm" aria-hidden><WalletCards className="size-7" /></span>
             <strong className="text-[16px] font-semibold text-ink">{find ? "Nothing matches that" : budgets.length ? "No plans here" : "No current plans"}</strong>
             <p className="m-0 max-w-[48ch] text-[13.5px] leading-6 text-muted">{find ? "Try the participant's name or plan number." : budgets.length ? "Good news. Every plan in this view is in step." : "Add each participant's NDIS plan on their record, with its dates and total. Its spending is worked out from invoices and shifts."}</p>
+            {!find && !budgets.length && <button type="button" className="primary-button mt-1" onClick={() => window.dispatchEvent(new CustomEvent("provider-navigate", { detail: "participants" }))}>Go to participants<ArrowRight className="size-4" /></button>}
           </div>
         ) : (
           <ul className="stagger m-0 grid list-none gap-2.5 p-0">

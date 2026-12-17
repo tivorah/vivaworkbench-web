@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { CalendarClock, CalendarDays, ChevronRight, ClipboardList, FileWarning, Search, TriangleAlert, UserRoundCheck, UserRoundPlus, UsersRound, X, type LucideIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { forgetLinkParam, readLinkParam } from "../../onboarding/model";
 import { CountUp } from "../../../components/CountUp";
 import { PageHeader } from "../../../components/PageHeader";
 import { Pagination, usePagination } from "../../../components/Pagination";
@@ -27,6 +28,12 @@ export function Directory({ role, onOpen }: { role: string; onOpen: (id: string)
   const [sort, setSort] = useState("name");
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
+  // `#/participants?action=add-participant` (from the set-up checklist) opens the form once access is known.
+  useEffect(() => {
+    if (!session.data || readLinkParam("action", ["add-participant"] as const) === undefined) return;
+    forgetLinkParam("action");
+    if (canManage) setAdding(true);
+  }, [session.data, canManage]);
 
   const rows = useMemo<Row[]>(() => (directory.data ?? []).map((person) => ({ ...person, name: fullName(person), plan: person.currentPlan ? planState(person.currentPlan) : undefined, nextShift: person.nextShiftAt ? new Date(person.nextShiftAt).getTime() : undefined })), [directory.data]);
   const counts = useMemo(() => ({ all: rows.length, active: rows.filter((row) => row.status === "active").length, intake: rows.filter((row) => row.status === "intake").length, inactive: rows.filter((row) => row.status === "inactive" || row.status === "exited").length }), [rows]);

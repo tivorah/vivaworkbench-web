@@ -3,6 +3,8 @@ export type Page =
   | "notifications"
   | "bots"
   | "trash"
+  // Who did what, and when, across the business (owners, administrators, compliance and auditors).
+  | "audit"
   | "participants"
   | "roster"
   | "people"

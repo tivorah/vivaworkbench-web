@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, Building2, Check, CreditCard, Gauge, LockKeyhole, LogOut, Monitor, Plug, Sparkles, UserRound, UsersRound, type LucideIcon, Link2 } from "lucide-react";
+import { ArrowUpRight, Building2, Check, CreditCard, FileArchive, Gauge, LockKeyhole, LogOut, Monitor, Plug, Sparkles, UserRound, UsersRound, type LucideIcon, Link2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { PageHeader } from "../components/PageHeader";
 import { Skeleton } from "../components/Skeleton";
@@ -11,6 +11,7 @@ import { liveApi } from "../liveApi";
 import { SecuritySettings } from "../features/auth/SecuritySettings";
 import { LinkedBusinesses } from "../features/workspaces/LinkedBusinesses";
 import { DeleteAccount } from "../features/auth/DeleteAccount";
+import { DataExport } from "../features/auth/DataExport";
 import type { Page, Principal } from "../types";
 
 const navigate = (detail: Page) => window.dispatchEvent(new CustomEvent("provider-navigate", { detail }));
@@ -62,6 +63,8 @@ export function LiveSettings({ principal }: { principal: Principal }) {
   const canIntegrations = canAccessPage(principal, "integrations");
   const canCredits = can(principal, "ai_usage", "read") && Boolean(principal.permissions);
   const canBilling = can(principal, "organisation", "admin") && Boolean(principal.permissions);
+  // Taking every record away is for the business's owners only (the API checks the same).
+  const canExport = role === "owner" && !principal.customRoleId;
   const sage = useQuery({ queryKey: ["assistant-status"], queryFn: liveApi.assistantStatus, staleTime: 60_000, retry: false });
   const xero = useQuery({ queryKey: ["xero-status"], queryFn: liveApi.xeroStatus, enabled: canIntegrations, retry: false });
   const team = useQuery({ queryKey: ["employees"], queryFn: liveApi.employees, enabled: canWorkforce });
@@ -90,6 +93,7 @@ export function LiveSettings({ principal }: { principal: Principal }) {
     ...(canCredits ? [{ id: "ai-credits", label: "AI credits", icon: Gauge }] : []),
     ...(canIntegrations ? [{ id: "apps", label: "Connected apps", icon: Plug }] : []),
     { id: "security", label: "Security & data", icon: LockKeyhole },
+    ...(canExport ? [{ id: "export", label: "Export your data", icon: FileArchive }] : []),
   ];
   const count = (status: string) => team.data?.filter((person) => person.status === status).length ?? 0;
 
@@ -199,12 +203,20 @@ export function LiveSettings({ principal }: { principal: Principal }) {
               <dl className="m-0 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
                 <Fact label="Sign-in" value="Password, plus an emailed code when two-step is on" />
                 <Fact label="Access control" value="Role-based, per workspace" />
-                <Fact label="Activity" value="Changes are audit logged" />
+                <Fact label="Activity" value={canAccessPage(principal, "audit") ? <button type="button" className="border-0 bg-transparent p-0 text-left font-medium text-ink hover:underline" onClick={() => navigate("audit")}>Changes are audit logged</button> : "Changes are audit logged"} />
                 <Fact label="Records" value="Isolated per organisation" />
               </dl>
               <div className="mt-4"><SecuritySettings /></div>
             </Card>
           </div>
+
+          {canExport && (
+            <div className="xl:col-span-2">
+              <Card id="export" icon={FileArchive} title="Export your data" description="A copy of all of your business’s records, to keep or to take elsewhere. Owners only.">
+                <DataExport principal={principal} />
+              </Card>
+            </div>
+          )}
         </div>
       </div>
     </section>

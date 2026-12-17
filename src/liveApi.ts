@@ -1,5 +1,7 @@
 import type { DashboardInsights, DashboardLayoutItem, AppointmentInput, PlannerAppointment, PlannerTask, TaskInput, WorkerCredential, CredentialKind, AccessCatalogue, AccessMember, CreatedInvitation, CustomRole, InvitationPreview, Paged, PendingInvitation, PermissionMap, Role, ShiftNote, ShiftNoteSource, ShiftNoteStatus, Wellbeing, AgreementStatus, Candidate, CandidateStage, DashboardData, DocumentCategory, FinanceSnapshot, Job, NoteCategory, NotificationFeed, Participant, ParticipantContact, ParticipantDocument, ParticipantNote, ParticipantPlan, ParticipantRecord, PlanManagement, Principal, ServiceAgreement, Shift, Worker, XeroConnection, ApplySettings, CandidateDocument } from "./types";
 
+import type { Onboarding, OnboardingAction } from "./features/onboarding/model";
+
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string, public fields?: Record<string, string[]>) { super(message); }
 }
@@ -230,6 +232,28 @@ export const trashApi = {
   empty: () => request<{ data: { removed: number } }>("/v1/trash", { method: "DELETE" }).then((result) => result.data.removed),
   /** Delete a job applicant: they go to Trash with their resume and cover letter. */
   deleteCandidate: (id: string) => request<void>(`/v1/candidates/${id}`, { method: "DELETE" }),
+};
+
+// ── Audit log ────────────────────────────────────────────────────────────────
+/** Which fields changed; values only for plain facts (a status, a role, a date). Never secrets or free text. */
+export interface AuditChanges { fields?: string[]; before?: Record<string, unknown>; after?: Record<string, unknown> }
+export interface AuditEntry {
+  id: string; at: string; actor?: { id?: string; name: string }; action: string; summary: string; entityType: string; entityId?: string;
+  changes?: AuditChanges; metadata: Record<string, unknown>; ipAddress?: string; userAgent?: string; requestId?: string;
+}
+/** `from` and `to` are ISO times (`to` exclusive). `action` ending in "." matches every action that starts with it. */
+export interface AuditFilters { from?: string; to?: string; actor?: string; entityType?: string; entityId?: string; action?: string; q?: string }
+export interface AuditOptions { actors: Array<{ id: string; name: string }>; entityTypes: string[]; actions: string[] }
+const auditSearch = (filters: AuditFilters, extra: Record<string, string | undefined> = {}) => {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries({ ...filters, ...extra })) if (value) params.set(key, value);
+  return params.toString();
+};
+export const auditApi = {
+  list: (filters: AuditFilters, cursor?: string) => request<{ data: AuditEntry[]; nextCursor: string | null }>(`/v1/audit?${auditSearch(filters, { cursor, limit: "50" })}`),
+  options: () => request<{ data: AuditOptions }>("/v1/audit/options").then((result) => result.data),
+  /** The filtered log as a CSV download (times in the viewer's zone). */
+  exportCsv: (filters: AuditFilters) => financeApi.download(`/v1/audit/export.csv?${auditSearch(filters, { tz: Intl.DateTimeFormat().resolvedOptions().timeZone })}`, `audit-log-${new Date().toLocaleDateString("en-CA")}.csv`),
 };
 
 export interface AnalyticsRanked { name: string; hours: number; shifts: number }
@@ -643,6 +667,17 @@ export const closeAccountApi = {
   check: () => request<{ data: { canClose: boolean; soleOwnerOf: string[] } }>("/v1/me/close-account").then((result) => result.data),
   close: (password: string) => post<{ closed: boolean }>("/v1/me/close-account", { password }),
 };
+/** Export all business data (owners only): a ZIP of CSV files and uploaded files, by an emailed link or straight away. */
+export interface DataExport { id: string; requestedByName: string; includeFiles: boolean; status: "ready" | "revoked" | "expired" | "used_up"; expiresAt: string; downloads: number; lastDownloadedAt?: string; emailStatus?: string; createdAt: string }
+export interface DataExportOverview { items: DataExport[]; nextRequestAt?: string; emailReady: boolean; linkHours: number; maxDownloads: number }
+export const dataExportApi = {
+  list: () => request<{ data: DataExportOverview }>("/v1/data-exports").then((result) => result.data),
+  request: (includeFiles: boolean) => post<{ export: DataExport; emailed: boolean; downloadPath: string }>("/v1/data-exports", { includeFiles }),
+  link: (id: string) => post<{ downloadPath: string }>(`/v1/data-exports/${encodeURIComponent(id)}/link`, {}),
+  cancel: (id: string) => request<{ data: DataExport }>(`/v1/data-exports/${encodeURIComponent(id)}`, { method: "DELETE" }).then((result) => result.data),
+  /** The download is a plain navigation to the API, so a large export streams to disk instead of into the page's memory. */
+  start: (downloadPath: string) => window.location.assign(`${apiBaseUrl}${downloadPath}`),
+};
 export interface MergeBusiness { id: string; name: string; outcome: "moves" | "both"; role: string; switchedOff: boolean }
 export interface MergePreview { other: { name: string; email: string }; businesses: MergeBusiness[]; records: number; blocks: Array<{ code: string; message: string }>; confirmBy: string }
 /** Combining two sign-ins: the other one's email and password, then a code sent to it, then a look at what moves. */
@@ -1000,6 +1035,12 @@ export interface BillingOverview {
   plans: Array<{ key: BillingPlanKey; name: string; monthly: number; yearly: number; creditsPerStaff: number }>;
 }
 /** The business's plan: where it stands, choosing or changing a plan (Stripe Checkout), and Stripe's card and invoice page. */
+/** The "Get set up" checklist for new businesses (owners and administrators). */
+export const onboardingApi = {
+  get: () => request<{ data: Onboarding }>("/v1/onboarding").then((result) => result.data),
+  act: (choice: OnboardingAction) => request<{ data: Onboarding }>("/v1/onboarding", { method: "POST", body: JSON.stringify(choice) }).then((result) => result.data),
+};
+
 export const billingApi = {
   overview: () => request<{ data: BillingOverview }>("/v1/billing").then((result) => result.data),
   choose: (plan: BillingPlanKey, interval: "month" | "year") => post<{ url?: string; changed?: boolean }>("/v1/billing/choose", { plan, interval }),

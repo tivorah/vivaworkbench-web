@@ -253,6 +253,17 @@ export function Recruitment() {
 <FilterMenu filters={board.filters} onChange={board.setFilters} channels={boardChannels} />
 </div>
     <ActiveFilters filters={board.filters} onChange={board.setFilters} shown={visible.length} total={searched.length} />
+    {/* A business with no jobs and no candidates yet: say what to do first instead of four empty columns. */}
+    {!isLoading && !jobs.length && !data.length && (
+      <div className="mb-4 flex flex-wrap items-center gap-4 rounded-2xl border border-dashed border-[#cfd6d2] bg-[#fbfcfb] p-5">
+        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white text-ink shadow-sm" aria-hidden><BriefcaseBusiness className="size-5" /></span>
+        <span className="min-w-0 flex-1"><strong className="block text-[15px] font-semibold text-ink">No jobs or candidates yet</strong><span className="block text-[13px] leading-5 text-muted">Post your first job and applications land in this pipeline, or add someone you have already met.</span></span>
+        <span className="flex flex-wrap gap-2">
+          <button className="secondary-button" onClick={() => { setFormError(""); setDialog("candidate"); }}>Add candidate</button>
+          <button className="primary-button" onClick={() => { setFormError(""); setDialog("job"); }}><Plus className="size-4" />Post your first job</button>
+        </span>
+      </div>
+    )}
     {isLoading ? <BoardSkeleton label="Loading your talent pipeline" /> : pipelineView==="active"?<div className="kanban-board [display:grid] [grid-template-columns:repeat(4,minmax(220px,1fr))] [gap:13px] [align-items:start] [overflow-x:auto] [padding-bottom:10px] max-[1100px]:[grid-template-columns:repeat(4,260px)] max-[570px]:[grid-template-columns:repeat(4,250px)]">{stages.map((stage) => <section className="kanban-column [&_header_button]:[border:0] [&_header_button]:[background:transparent] [&_header_button]:[cursor:pointer] [&_header_button]:[color:#b2b3af] [min-height:420px] [height:max(420px,calc(100dvh-230px))] [display:flex] [flex-direction:column] [&_header]:[flex-shrink:0] [padding:12px] [border:1px_solid_#feead9] [border-radius:14px] [background:#f4f5f3] [&_header]:[height:32px] [&_header]:[display:flex] [&_header]:[align-items:center] [&_header]:[gap:7px] [&_header]:[padding:0_3px_10px] [&_header_h2]:[margin:0] [&_header_h2]:[font:700_11px_var(--font-sans)] [&_header_em]:[background:#eceeed] [&_header_em]:[border-radius:6px] [&_header_em]:[padding:3px_6px] [&_header_em]:[color:#80817e] [&_header_em]:[font-size:11px] [&_header_em]:[font-style:normal] [&_header_button]:[margin-left:auto] [&_header_h2]:[font-size:13px] [&_header_em]:[font-size:13px]" key={stage.id} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { const id = event.dataTransfer.getData("candidate-id"); if (id) move.mutate({ id, stage: stage.id }); }}>
 <header>
 <span className={`stage-dot [width:7px] [height:7px] [border-radius:50%] [background:var(--color-brand-600)] [&.amber]:[background:#e69a42] [&.violet]:[background:var(--color-brand-400)] [&.green]:[background:#2da57d] ${stage.colour}`} />
